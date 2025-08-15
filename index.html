@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Carrera de Asignación de Tareas</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #6dbf57; /* césped */
+        margin: 0;
+        padding: 20px;
+    }
+    h1 { color: white; text-shadow: 2px 2px 4px #000; }
+
+    textarea {
+        padding: 8px;
+        width: 250px;
+        margin: 5px;
+    }
+    button {
+        padding: 10px 15px;
+        background: #ffcc00;
+        color: #000;
+        font-weight: bold;
+        border: 2px solid #333;
+        cursor: pointer;
+        margin: 5px;
+        border-radius: 8px;
+    }
+
+    .track {
+        position: relative;
+        width: 1200px; /* pista más larga */
+        height: 300px;
+        margin: 20px auto;
+        background: #555;
+        border: 8px solid #333;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+    .lane {
+        position: absolute;
+        width: 100%;
+        height: 60px;
+        background: #777;
+        border-top: 3px dashed white;
+    }
+    .car {
+        position: absolute;
+        width: 100px;
+        height: 40px;
+        border-radius: 10px;
+        color: white;
+        font-weight: bold;
+        text-align: center;
+        line-height: 40px;
+        font-size: 14px;
+    }
+    .finish-line {
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 10px;
+        height: 100%;
+        background: repeating-linear-gradient(
+            white 0px, white 10px,
+            black 10px, black 20px
+        );
+    }
+    .assigned-list {
+        background: white;
+        padding: 10px;
+        margin-top: 20px;
+        border: 1px solid #ccc;
+        width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+        border-radius: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🏎 Carrera para Asignar Tareas</h1>
+
+<textarea id="participants" placeholder="Nombres (uno por línea)"></textarea>
+<textarea id="tasks" placeholder="Tareas (una por línea)"></textarea><br>
+<button onclick="startRace()">Iniciar Carrera</button>
+
+<div class="track" id="track"></div>
+
+<div class="assigned-list">
+    <h3>📋 Tareas Asignadas</h3>
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+let participants = [];
+let tasks = [];
+let runners = [];
+let raceInProgress = false;
+
+const colors = ["#e74c3c","#3498db","#f1c40f","#2ecc71","#9b59b6","#e67e22","#1abc9c"];
+
+function startRace() {
+    if (raceInProgress) return;
+    if (participants.length === 0 && tasks.length === 0) {
+        participants = document.getElementById("participants").value.trim().split("\n").filter(p => p);
+        tasks = document.getElementById("tasks").value.trim().split("\n").filter(t => t);
+    }
+
+    if (participants.length === 0 || tasks.length === 0) {
+        alert("Se han asignado todas las tareas o no hay más participantes.");
+        return;
+    }
+
+    const track = document.getElementById("track");
+    track.innerHTML = '<div class="finish-line"></div>';
+    runners = [];
+
+    participants.forEach((name, index) => {
+        let lane = document.createElement("div");
+        lane.className = "lane";
+        lane.style.top = (index * 60) + "px";
+        track.appendChild(lane);
+
+        let car = document.createElement("div");
+        car.className = "car";
+        car.style.background = colors[index % colors.length];
+        car.style.top = (index * 60) + 10 + "px";
+        car.style.left = "0px";
+        car.textContent = name;
+        track.appendChild(car);
+
+        runners.push({ element: car, name: name, pos: 0 });
+    });
+
+    raceInProgress = true;
+    raceStep();
+}
+
+function raceStep() {
+    let winner = null;
+    runners.forEach(r => {
+        r.pos += Math.random() * 4; // MÁS LENTO
+        r.element.style.left = r.pos + "px";
+
+        if (r.pos >= 1100 && !winner) { 
+            winner = r;
+        }
+    });
+
+    if (winner) {
+        assignTask(winner.name);
+        raceInProgress = false;
+    } else {
+        requestAnimationFrame(raceStep);
+    }
+}
+
+function assignTask(winnerName) {
+    let randomTask = tasks.shift();
+    if (!randomTask) return;
+
+    let taskList = document.getElementById("taskList");
+    let li = document.createElement("li");
+    li.textContent = `${winnerName} → ${randomTask}`;
+    taskList.appendChild(li);
+
+    participants = participants.filter(p => p !== winnerName);
+
+    if (participants.length > 0 && tasks.length > 0) {
+        setTimeout(startRace, 1500);
+    } else {
+        alert("🏁 Todas las tareas han sido asignadas 🎉");
+    }
+}
+</script>
+
+</body>
+</html>
